@@ -1,7 +1,7 @@
 import tensorflow as tf
 import numpy as np
 
-from src.data_loader import load_fer2013_csv
+from data_loader import load_fer2013_csv
 
 def test_dataset_loads_successfully(synthetic_fer_csv):
     dataset = load_fer2013_csv(
