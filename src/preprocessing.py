@@ -45,13 +45,13 @@ def preprocessing(transfer_learning=False, seed=1):
 
     # Converts images to RGB if transfer learning is used
     if transfer_learning:
-        X_train = tf.image.grayscale_to_rgb(X_train)
-        X_val = tf.image.grayscale_to_rgb(X_val)
-        X_test = tf.image.grayscale_to_rgb(X_test)
+        X_train = tf.image.grayscale_to_rgb(X_train).numpy()
+        X_val = tf.image.grayscale_to_rgb(X_val).numpy()
+        X_test = tf.image.grayscale_to_rgb(X_test).numpy()
 
-        X_train = tf.image.resize(X_train, [224, 224])
-        X_val = tf.image.resize(X_val, [224, 224])
-        X_test = tf.image.resize(X_test, [224, 224])
+        X_train = tf.image.resize(X_train, [224, 224]).numpy()
+        X_val = tf.image.resize(X_val, [224, 224]).numpy()
+        X_test = tf.image.resize(X_test, [224, 224]).numpy()
 
     # Standardizing images
     mean = np.mean(X_train)
@@ -107,53 +107,106 @@ def set_seed(seed):
     np.random.seed(seed)
     tf.random.set_seed(seed)
 
-def augment(image, label):
-    augmentation = tf.keras.Sequential([
-        layers.RandomFlip('horizontal'),
-        layers.RandomRotation(0.1),
-        layers.RandomZoom(0.1)
-    ])
-
-    image = augmentation(image, training=True)
-
-    return image, label
-
-
 def one_hot_encode(y_train, y_val, y_test):
     # One-hot encoding train, validation, and test labels
-    y_train_one_hot = tf.one_hot(y_train, depth=10)
-    y_val_one_hot = tf.one_hot(y_val, depth=10)
-    y_test_one_hot = tf.one_hot(y_test, depth=10)
+    y_train_one_hot = tf.one_hot(y_train, depth=7)
+    y_val_one_hot = tf.one_hot(y_val, depth=7)
+    y_test_one_hot = tf.one_hot(y_test, depth=7)
 
     return y_train_one_hot, y_val_one_hot, y_test_one_hot
 
-def dataset_pipeline(x_train, y_train, x_val, y_val, x_test, y_test):
-    # Configuring AUTOTUNE and batch size
+def dataset_pipeline(
+        x_train, y_train,
+        x_val, y_val,
+        x_test, y_test,
+        seed=1,
+        batch_size=128,
+):
+    """Creates training, validation, and test datasets."""
     AUTOTUNE = tf.data.AUTOTUNE
-    BATCH = 128
 
-    # Train dataset pipeline
+    y_train, y_val, y_test = one_hot_encode(
+        y_train, y_val, y_test
+    )
+
+    augmentation = tf.keras.Sequential([
+        tf.keras.layers.RandomFlip('horizontal', seed=seed),
+        tf.keras.layers.RandomRotation(
+            0.05,
+            fill_mode='nearest',
+            seed=seed),
+        tf.keras.layers.RandomZoom(
+            0.05,
+            fill_mode='nearest',
+            seed=seed
+            )
+    ])
+
+    def augment(image, label):
+        image = augmentation(image, training=True)
+        return image, label
+    
     train_ds = (
-        tf.data.Dataset.from_tensor_slices((x_train, y_train_one_hot))
-        .cache()
-        .shuffle(4096, seed=1, reshuffle_each_iteration=True)
+        tf.data.Dataset.from_tensor_slices((x_train, y_train))
+        .shuffle(
+            buffer_size=4096,
+            seed=seed,
+            reshuffle_each_iteration=True
+        )
         .map(augment, num_parallel_calls=AUTOTUNE)
-        .batch(BATCH)
-        .prefetch(tf.data.AUTOTUNE)
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
     )
 
-    # Validation dataset pipeline
     val_ds = (
-        tf.data.Dataset.from_tensor_slices((x_val, y_val_one_hot))
-        .batch(BATCH)
-        .prefetch(tf.data.AUTOTUNE)
+        tf.data.Dataset.from_tensor_slices((x_val, y_val))
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
     )
 
-    # Test dataset pipeline
     test_ds = (
-        tf.data.Dataset.from_tensor_slices((x_test, y_test_one_hot))
-        .batch(BATCH)
-        .prefetch(tf.data.AUTOTUNE)
+        tf.data.Dataset.from_tensor_slices((x_test, y_test))
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
+    )
+
+    return train_ds, val_ds, test_ds
+
+def baseline_dataset_pipeline(
+        x_train, y_train,
+        x_val, y_val,
+        x_test, y_test,
+        seed=1,
+        batch_size=128,
+):
+    """Creates training, validation, and test datasets for baseline model."""
+    AUTOTUNE = tf.data.AUTOTUNE
+    
+    y_train, y_val, y_test = one_hot_encode(
+        y_train, y_val, y_test
+    )
+
+    train_ds = (
+        tf.data.Dataset.from_tensor_slices((x_train, y_train))
+        .shuffle(
+            buffer_size=4096,
+            seed=seed,
+            reshuffle_each_iteration=True
+        )
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
+    )
+
+    val_ds = (
+        tf.data.Dataset.from_tensor_slices((x_val, y_val))
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
+    )
+
+    test_ds = (
+        tf.data.Dataset.from_tensor_slices((x_test, y_test))
+        .batch(batch_size)
+        .prefetch(AUTOTUNE)
     )
 
     return train_ds, val_ds, test_ds

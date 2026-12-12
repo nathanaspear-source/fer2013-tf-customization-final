@@ -85,4 +85,3 @@ def Transfer_Learning():
 
     return models.Model(inputs, logits, name="Transfer_Learning")
 
-    #testing

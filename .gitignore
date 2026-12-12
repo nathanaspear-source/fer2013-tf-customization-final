@@ -1,3 +1,21 @@
-
+# Environment
 .venv/
-data/fer2013.csv
+
+# Data
+data/
+
+# Training outputs
+logs/
+checkpoints/
+*.keras
+*.h5
+*.ckpt*
+
+# Python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
