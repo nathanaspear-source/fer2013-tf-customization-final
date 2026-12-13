@@ -54,6 +54,7 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
             
         else:
             x = layers.Conv2D(filters, 3, padding='valid', name=f'conv_{name}')(x)
+            x = layers.BatchNormalization(name=f'bn_{name}')(x)
             x = selected_activation(activation)(x)
             
         if squeeze_excite:
@@ -62,12 +63,15 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
 
     inputs = layers.Input(shape=(48, 48, 1))
     x = conv_stage(inputs, 32, '32')
+    x = layers.MaxPooling2D(2)(x)
     x = conv_stage(x, 64, '64')
+    x = layers.MaxPooling2D(2)(x)
+    x = conv_stage(x, 128, '128')
     x = layers.GlobalAveragePooling2D()(x)
     logits = layers.Dense(7, dtype='float32', name='logits')(x)
     return models.Model(inputs, logits, name='CustomCNN')
 
-def Transfer_Learning():
+def Transfer_Learning(fine_tune=False):
     # Using EfficientNet-B0 trained on the ImageNet dataset as the base for the model without its top
     base = EfficientNetB0(
         include_top=False,
@@ -77,6 +81,16 @@ def Transfer_Learning():
 
     # Freezing the top convolutional layer to retain its feature extraction abilities
     base.trainable = False
+
+    if fine_tune:
+        base.trainable = True
+
+        for layer in base.layers[:-30]:
+            layer.trainable = False
+
+        for layer in base.layers[-30:]:
+            if isinstance(layer, layers.BatchNormalization):
+                layer.trainable = False
 
     # Building new classifier head for model
     inputs = layers.Input(shape=(224, 224, 3))
@@ -96,7 +110,7 @@ def build_model(name='custom', **kwargs):
         return CustomNET(**kwargs)
     
     if name == 'transfer':
-        return Transfer_Learning() 
+        return Transfer_Learning(**kwargs) 
     
     raise ValueError(f'Unknown model name: {name}')
 

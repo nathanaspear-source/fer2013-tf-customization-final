@@ -8,7 +8,7 @@ from tensorflow import keras
 
 from activations_and_losses import LabelSmoothingCrossEntropy, FocalLossMultiClass, MacroF1Meter
 from models import build_model
-from preprocessing import preprocessing, set_seed, dataset_pipeline, baseline_dataset_pipeline
+from preprocessing import preprocessing, set_seed, dataset_pipeline, baseline_dataset_pipeline, transfer_dataset_pipeline
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,8 +32,13 @@ def parse_args():
     # Defining CLI terminal arguments for model training
     parser.add_argument(
         '--model',
-        choices=['baseline', 'augmented', 'custom'],
+        choices=['baseline', 'augmented', 'custom', 'transfer'],
         default='custom',
+    )
+
+    parser.add_argument(
+        '--fine_tune',
+        action='store_true'
     )
 
     parser.add_argument(
@@ -93,6 +98,9 @@ def get_run_name(args):
         
         return f'{args.model}_{args.activation}_{args.loss}_{args.block}_{se}'
 
+    if args.model == 'transfer' and args.fine_tune:
+        return f'transfer_finetune_{args.loss}'
+
     return f'{args.model}_{args.loss}'
 
 def main():
@@ -102,11 +110,14 @@ def main():
     set_seed(args.seed)
 
     # Preprocessing and splitting dataset
-    (x_train, y_train), (x_val, y_val), (x_test, y_test) = preprocessing()
+    (x_train, y_train), (x_val, y_val), (x_test, y_test) = preprocessing(transfer_learning=(args.model == 'transfer'))
 
     # Determining model pipeline (augmentation or not)
     if args.model == 'baseline':
         pipeline = baseline_dataset_pipeline
+    
+    elif args.model == 'transfer':
+        pipeline = transfer_dataset_pipeline
     
     else:
         pipeline = dataset_pipeline
@@ -128,6 +139,14 @@ def main():
             block=args.block,
             squeeze_excite=not args.no_se
         )
+
+    elif args.model == 'transfer':
+        model = build_model('transfer', fine_tune=args.fine_tune)
+
+        # Starting fine-tuning from the weights of the frozen run
+        if args.fine_tune:
+            frozen_path = ROOT / 'checkpoints' / f'transfer_{args.loss}.weights.h5'
+            model.load_weights(str(frozen_path))
 
     else:
         model = build_model(args.model)

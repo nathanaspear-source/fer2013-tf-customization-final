@@ -3,8 +3,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import tensorflow as tf
-from tensorflow.keras import layers
-
 
 def preprocessing(transfer_learning=False, seed=1):
     """Runs preprocessing pipeline."""
@@ -43,34 +41,29 @@ def preprocessing(transfer_learning=False, seed=1):
     # Printing number of observations for each label
     print_class_counts(y_train, y_val, y_test)
 
-    # Converts images to RGB if transfer learning is used
     if transfer_learning:
-        X_train = tf.image.grayscale_to_rgb(X_train).numpy()
-        X_val = tf.image.grayscale_to_rgb(X_val).numpy()
-        X_test = tf.image.grayscale_to_rgb(X_test).numpy()
+        X_train = X_train * 255.0
+        X_val = X_val * 255.0
+        X_test = X_test * 255.0
+    
+    else:
+        mean = np.mean(X_train)
+        std = np.std(X_train)
 
-        X_train = tf.image.resize(X_train, [224, 224]).numpy()
-        X_val = tf.image.resize(X_val, [224, 224]).numpy()
-        X_test = tf.image.resize(X_test, [224, 224]).numpy()
-
-    # Standardizing images
-    mean = np.mean(X_train)
-    std = np.std(X_train)
-
-    X_train = standardize_images(X_train, mean, std)
-    X_val = standardize_images(X_val, mean, std)
-    X_test = standardize_images(X_test, mean, std)
+        X_train = standardize_images(X_train, mean, std)
+        X_val = standardize_images(X_val, mean, std)
+        X_test = standardize_images(X_test, mean, std)
 
     return (X_train, y_train), (X_val, y_val), (X_test, y_test)
 
 def standardize_images(images, mean, std):
-    """Standardizes inputted images. Use only on training set."""
+    """Standardizes inputted images."""
     images = (images - mean) / (std + 1e-7)
 
     return images
 
 def print_class_counts(y_train, y_val, y_test):
-    """Prints the number of obseration with each label in train, 
+    """Prints the number of observation with each label in train, 
     validation, and test sets."""
     EMOTIONS = {
         0: 'Angry',
@@ -108,7 +101,7 @@ def set_seed(seed):
     tf.random.set_seed(seed)
 
 def one_hot_encode(y_train, y_val, y_test):
-    # One-hot encoding train, validation, and test labels
+    """One-hot encoding train, validation, and test labels."""
     y_train_one_hot = tf.one_hot(y_train, depth=7)
     y_val_one_hot = tf.one_hot(y_val, depth=7)
     y_test_one_hot = tf.one_hot(y_test, depth=7)
@@ -206,6 +199,73 @@ def baseline_dataset_pipeline(
     test_ds = (
         tf.data.Dataset.from_tensor_slices((x_test, y_test))
         .batch(batch_size)
+        .prefetch(AUTOTUNE)
+    )
+
+    return train_ds, val_ds, test_ds
+
+def transfer_dataset_pipeline(
+        x_train, y_train,
+        x_val, y_val,
+        x_test, y_test,
+        seed=1,
+        batch_size=64,
+):
+    """Creates training, validation, and test datasets for transfer learning model."""
+    AUTOTUNE = tf.data.AUTOTUNE
+
+    y_train, y_val, y_test = one_hot_encode(
+        y_train, y_val, y_test
+    )
+
+    augmentation = tf.keras.Sequential([
+        tf.keras.layers.RandomFlip('horizontal', seed=seed),
+        tf.keras.layers.RandomRotation(
+            0.05,
+            fill_mode='nearest',
+            seed=seed),
+        tf.keras.layers.RandomZoom(
+            0.05,
+            fill_mode='nearest',
+            seed=seed
+            )
+    ])
+
+    def augment(image, label):
+        image = augmentation(image, training=True)
+        return image, label
+    
+    def to_transfer_input(image, label):
+        """Converts grayscale to RGB and resizing for input to EfficientNetB0."""
+        image = tf.image.grayscale_to_rgb(image)
+        image = tf.image.resize(image, [224, 224])
+        
+        return image, label
+
+    train_ds = (
+        tf.data.Dataset.from_tensor_slices((x_train, y_train))
+        .shuffle(
+            buffer_size=4096,
+            seed=seed,
+            reshuffle_each_iteration=True
+        )
+        .map(augment, num_parallel_calls=AUTOTUNE)
+        .batch(batch_size)
+        .map(to_transfer_input, num_parallel_calls=AUTOTUNE)
+        .prefetch(AUTOTUNE)
+    )
+
+    val_ds = (
+        tf.data.Dataset.from_tensor_slices((x_val, y_val))
+        .batch(batch_size)
+        .map(to_transfer_input, num_parallel_calls=AUTOTUNE)
+        .prefetch(AUTOTUNE)
+    )
+
+    test_ds = (
+        tf.data.Dataset.from_tensor_slices((x_test, y_test))
+        .batch(batch_size)
+        .map(to_transfer_input, num_parallel_calls=AUTOTUNE)
         .prefetch(AUTOTUNE)
     )
 
