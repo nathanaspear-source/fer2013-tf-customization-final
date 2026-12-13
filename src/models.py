@@ -1,11 +1,10 @@
-import tensorflow as tf
 from tensorflow.keras import layers, models
 from tensorflow.keras.applications import EfficientNetB0
 from activations_and_losses import Swish, HardSwishLayer, ResidualConv, SqueezeExcite2d
 
 def BaselineCNN():
     """Builds baseline CNN model."""
-    # Fitst stage with 32 filters
+    # First stage with 32 filters
     inputs = layers.Input(shape=(48, 48, 1))
     x = layers.Conv2D(32, 3, padding='same', use_bias=False)(inputs)
     x = layers.BatchNormalization()(x)
@@ -20,7 +19,7 @@ def BaselineCNN():
 
     # Third stage with 128 filters
     x = layers.Conv2D(128, 3, padding='same', use_bias=False)(x)
-    x = layers.BatchNormalization()(x)
+    x = layers.BatchNormalfization()(x)
     x = layers.ReLU()(x)
     
     x = layers.GlobalAveragePooling2D()(x)
@@ -31,6 +30,7 @@ def BaselineCNN():
 def CustomNET(activation='swish', block='residual', squeeze_excite=True):
     """Builds the custom CNN used for the parameter count and for training."""
     def selected_activation(name):
+        """Returns selected activation function (ReLU or custom Swish or Hard Swish)."""
         if name == 'relu':
             return layers.ReLU()
             
@@ -42,6 +42,8 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
         raise ValueError(name)
 
     def conv_stage(x, filters, name):
+        """Builds single convolution stage of the custom model."""
+        # Uses custom residual block
         if block == 'residual':
             x = ResidualConv(
                 units=filters,
@@ -51,12 +53,14 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
                 dropout=0.0,
                 name=f'residual_{name}',
             )(x)
-            
+        
+        # Uses plain convolution with batch normalization and activation
         else:
             x = layers.Conv2D(filters, 3, padding='valid', name=f'conv_{name}')(x)
             x = layers.BatchNormalization(name=f'bn_{name}')(x)
             x = selected_activation(activation)(x)
             
+        # Applying squeeze and excitation
         if squeeze_excite:
             x = SqueezeExcite2d(name=f'se_{name}')(x)
         return x
