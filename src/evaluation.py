@@ -181,6 +181,7 @@ def main():
     # Creating parser to read CLI terminal commands
     parser = argparse.ArgumentParser(description='Evaluates a trained FER-2013 model.')
     parser.add_argument('--run-name', required=True)
+    parser.add_argument('--export', action='store_true')
 
     # Retrieving information about run from CLI terminal arguments
     args = parser.parse_args()
@@ -201,6 +202,12 @@ def main():
 
     if not is_transfer:
         save_error_samples(metrics, run_name)
+
+    # Saving and exporting model
+    if args.export:
+        export_path = ROOT / 'exports' / run_name
+        model.export(str(export_path))
+        print(f'Exported model to {export_path}')
 
     # Compiling metrics into dictionary
     results = {
