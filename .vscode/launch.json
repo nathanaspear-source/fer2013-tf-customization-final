@@ -1,0 +1,53 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Train baseline",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/train.py",
+            "args": ["--model", "baseline"],
+            "console": "integratedTerminal"
+        },
+        
+        {
+            "name": "Train augmented",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/train.py",
+            "args": ["--model", "augmented"],
+            "console": "integratedTerminal"
+        },
+
+        {
+            "name": "Train transfer",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/train.py",
+            "args": ["--model", "transfer", "--epochs", "8", "--batch-size", "64"],
+            "console": "integratedTerminal"
+        },
+
+        {
+            "name": "Train custom",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/train.py",
+            "args": ["--model", "custom"],
+            "console": "integratedTerminal"
+        },
+
+        {
+            "name": "Evaluate",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/evaluation.py",
+            "args": ["--run-name", "custom_swish_ce_residual_se"],
+            "console": "integratedTerminal"
+        }
+
+    ]
+    
+}
+
+

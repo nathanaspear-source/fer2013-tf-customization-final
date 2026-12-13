@@ -30,10 +30,7 @@ jobs:
       
       - name: Run losses tests
         run: pytest tests/test_losses.py -v
-
-      - name: Run loss tests
-        run: pytest tests/test_losses.py
-
+        
       - name: Run custom layer tests
         run: pytest tests/test_layers.py -v
 
