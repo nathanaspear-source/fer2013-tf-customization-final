@@ -10,6 +10,7 @@ import tensorflow as tf
 from activations_and_losses import MacroF1Meter
 from models import build_model
 from preprocessing import preprocessing, baseline_dataset_pipeline
+from preprocessing import transfer_dataset_pipeline
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -24,7 +25,7 @@ CLASS_NAMES = [
     ]
 
 
-def evaluate_split(model, dataset):
+def evaluate_split(model, dataset, keep_images=True):
     """Returns model evaluation metrics for inputted model and dataset."""
     accuracy = tf.keras.metrics.CategoricalAccuracy()
     top1 = tf.keras.metrics.TopKCategoricalAccuracy(k=1)
@@ -42,7 +43,10 @@ def evaluate_split(model, dataset):
         macro_f1.update_state(y, logits)
         true_ids.append(tf.argmax(y, axis=-1, output_type=tf.int32))
         pred_ids.append(tf.argmax(logits, axis=-1, output_type=tf.int32))
-        images.append(x)
+
+        if keep_images:
+            images.append(x)
+
         confidence.append(tf.reduce_max(probs, axis=-1))
 
     # Calculating and returning model evaluation metrics
@@ -53,7 +57,7 @@ def evaluate_split(model, dataset):
             'top5': float(top5.result()),
             'y_true': tf.concat(true_ids, axis=0).numpy(),
             'y_pred': tf.concat(pred_ids, axis=0).numpy(),
-            'images': tf.concat(images, axis=0).numpy(),
+            'images': tf.concat(images, axis=0).numpy() if keep_images else None,
             'confidence': tf.concat(confidence, axis=0).numpy()
     }
 
@@ -72,20 +76,29 @@ def rebuild_model(run_name):
             block=args['block'],
             squeeze_excite=not args['no_se']
         )
-
-        model.load_weights(str(ROOT / 'checkpoints' / f'{run_name}.weights.h5'))
     
+    elif args['model'] == 'transfer':
+        model = build_model('transfer', fine_tune=args['fine_tune'])
+
+
     else:
         model = build_model(args['model'])
-        model.load_weights(str(ROOT / 'checkpoints' / f'{run_name}.weights.h5'))
+    
+    # Loading best weights saved during training
+    model.load_weights(str(ROOT / 'checkpoints' / f'{run_name}.weights.h5'))
 
     return model
 
-def retrieve_test_dataset(batch=128):
-    """Retrieves test dataset from baseline_dataset_pipeline."""
+def retrieve_test_dataset(transfer=False, batch=128):
+    """Retrieves test dataset for inputted model type."""
     # Preprocessing and splitting dataset
-    (x_train, y_train), (x_val, y_val), (x_test, y_test) = preprocessing()
-    _, _, test_ds = baseline_dataset_pipeline(x_train, y_train, x_val, y_val, x_test, y_test, batch_size=batch)
+    (x_train, y_train), (x_val, y_val), (x_test, y_test) = preprocessing(transfer_learning=transfer)
+
+    if transfer:
+        _, _, test_ds = transfer_dataset_pipeline(x_train, y_train, x_val, y_val, x_test, y_test, batch_size=batch)
+
+    else:
+        _, _, test_ds = baseline_dataset_pipeline(x_train, y_train, x_val, y_val, x_test, y_test, batch_size=batch)
 
     return test_ds
 
@@ -173,17 +186,21 @@ def main():
     args = parser.parse_args()
     run_name = args.run_name
 
+    is_transfer = run_name.startswith('transfer')
+
     # Retrieving metrics
     model = rebuild_model(run_name)
-    test_ds = retrieve_test_dataset()
-    metrics = evaluate_split(model, test_ds)
+    test_ds = retrieve_test_dataset(transfer=is_transfer)
+    metrics = evaluate_split(model, test_ds, keep_images=not is_transfer)
     cm = save_confusion_matrix(metrics['y_true'], metrics['y_pred'], run_name)
     report = classification_report(metrics['y_true'], metrics['y_pred'], labels=list(range(7)), target_names=CLASS_NAMES, output_dict=True, zero_division=0)
     params = model.count_params()
     checkpoint_path = ROOT / 'checkpoints' / f'{run_name}.weights.h5'
     size_mb = checkpoint_path.stat().st_size / 1e6
     latency_ms = measure_latency(model, test_ds)
-    save_error_samples(metrics, run_name)
+
+    if not is_transfer:
+        save_error_samples(metrics, run_name)
 
     # Compiling metrics into dictionary
     results = {
