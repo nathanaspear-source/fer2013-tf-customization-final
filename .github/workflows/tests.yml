@@ -28,6 +28,9 @@ jobs:
       - name: Run smoke tests
         run: pytest tests/test_smoke.py -v
 
+      - name: Run loss tests
+        run: pytest tests/test_losses.py
+
       - name: Run custom layer tests
         run: pytest tests/test_layers.py -v
 
