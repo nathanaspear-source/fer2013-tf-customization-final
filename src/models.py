@@ -72,6 +72,7 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
     return models.Model(inputs, logits, name='CustomCNN')
 
 def Transfer_Learning(fine_tune=False):
+    """Defines transfer learning model."""
     # Using EfficientNet-B0 trained on the ImageNet dataset as the base for the model without its top
     base = EfficientNetB0(
         include_top=False,
@@ -82,12 +83,15 @@ def Transfer_Learning(fine_tune=False):
     # Freezing the base to retain its feature extraction abilities
     base.trainable = False
 
+    # If fine tuning is true, then train the base, otherwise don't
     if fine_tune:
         base.trainable = True
 
+        # Freezing all layers except last 30 so feature recognition is preserved
         for layer in base.layers[:-30]:
             layer.trainable = False
 
+        # Freezing only batch normalized layers to avoid training destabilization
         for layer in base.layers[-30:]:
             if isinstance(layer, layers.BatchNormalization):
                 layer.trainable = False

@@ -217,7 +217,7 @@ def main():
 
     results_path = ROOT / 'results' / f'{run_name}.json'
 
-    with open(results_path, 'w') as file:
+    with open(results_path, 'w', encoding='utf-8') as file:
         json.dump(results, file, indent=2)
 
     print(f'Saved results to {results_path}')
