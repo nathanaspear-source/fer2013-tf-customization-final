@@ -279,12 +279,51 @@ class SqueezeExcite2d(layers.Layer):
 
         return config
 
-def LabelSmoothingCE(e: tf.float32=0.2, from_logits: bool=True):
+def LabelSmoothingCE(e: tf.float32=0.1, from_logits: bool=True):
     """Return categorical crossentropy with label smoothing."""
     return tf.keras.losses.CategoricalCrossentropy(
         label_smoothing=e,
         from_logits=from_logits
     )
+
+class LabelSmoothingCrossEntropy(keras.losses.Loss):
+    def __init__(
+            self,
+            eps=0.1,
+            name='label_smoothing_cross_entropy',
+            **kwargs
+    ):
+        super().__init__(name=name, **kwargs)
+        self.eps = float(eps)
+
+        if (eps < 0 or eps > 0.2):
+            raise ValueError('Epsilon out of range.')
+        
+    def call(self, y_true, y_pred):
+        """Calls the loss function"""
+
+        # Casts logits and labels as tensorflow float32
+        logits = tf.cast(y_pred, tf.float32)
+        y_true = tf.cast(y_true, tf.float32)
+
+        # Calculating number of classes
+        num_classes = tf.cast(tf.shape(logits)[-1], tf.float32)
+
+        # Smoothing labels and calculating log-probabilities
+        smoothed_labels = y_true * (1.0 - self.eps) + self.eps / num_classes
+        log_probs = tf.nn.log_softmax(logits, axis=-1)
+
+        # Returns loss value per image
+        return -tf.reduce_sum(smoothed_labels * log_probs, axis=-1)
+
+    def get_config(self):
+        """Returns hyperparameters."""
+        config = super().get_config()
+        config.update({
+            "eps": self.eps
+        })
+
+        return config
 
 def ensure_one_hot(y_true, num_classes, ignore_index=None):
     """Makes labels one-hot matrix"""

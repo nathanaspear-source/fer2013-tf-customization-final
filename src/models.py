@@ -5,14 +5,25 @@ from activations_and_losses import Swish, HardSwishLayer, ResidualConv, SqueezeE
 
 def BaselineCNN():
     """Builds baseline CNN model."""
+    # Fitst stage with 32 filters
     inputs = layers.Input(shape=(48, 48, 1))
-    x = layers.Conv2D(32, 3, activation='relu')(inputs)
+    x = layers.Conv2D(32, 3, padding='same', use_bias=False)(inputs)
     x = layers.BatchNormalization()(x)
-    x = layers.Conv2D(64, 3, activation='relu')(x)
-    x = layers.BatchNormalization()(x)
+    x = layers.ReLU()(x)
     x = layers.MaxPooling2D(2)(x)
-    x = layers.Flatten()(x)
-    x = layers.Dense(128, activation='relu')(x)
+
+    # Second stage with 64 filters
+    x = layers.Conv2D(64, 3, padding='same', use_bias=False)(x)
+    x = layers.BatchNormalization()(x)
+    x = layers.ReLU()(x)
+    x = layers.MaxPooling2D(2)(x)
+
+    # Third stage with 128 filters
+    x = layers.Conv2D(128, 3, padding='same', use_bias=False)(x)
+    x = layers.BatchNormalization()(x)
+    x = layers.ReLU()(x)
+    
+    x = layers.GlobalAveragePooling2D()(x)
     logits = layers.Dense(7, dtype='float32', name='logits')(x)
 
     return models.Model(inputs, logits, name='BaselineCNN')
@@ -78,7 +89,7 @@ def Transfer_Learning():
 
 def build_model(name='custom', **kwargs):
     """Returns the model matching the inputted name."""
-    if name == 'baseline':
+    if name in ('baseline', 'augmented'):
         return BaselineCNN()
     
     if name == 'custom':
