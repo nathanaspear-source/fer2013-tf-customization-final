@@ -1,0 +1,48 @@
+{
+  "run_name": "custom_swish_ce_residual_se",
+  "args": {
+    "model": "custom",
+    "activation": "swish",
+    "loss": "ce",
+    "block": "residual",
+    "no_se": false,
+    "batch_size": 128,
+    "epochs": 1,
+    "lr": 0.001,
+    "seed": 1
+  },
+  "params": 22479,
+  "train_seconds": 75.05602216720581,
+  "history": {
+    "accuracy": [
+      0.24751819670200348
+    ],
+    "loss": [
+      1.8180208206176758
+    ],
+    "macro_f1": [
+      0.14543059468269348
+    ],
+    "top5": [
+      0.8819534182548523
+    ],
+    "val_accuracy": [
+      0.24881581962108612
+    ],
+    "val_loss": [
+      1.8182448148727417
+    ],
+    "val_macro_f1": [
+      0.056938815861940384
+    ],
+    "val_top5": [
+      0.8704374432563782
+    ]
+  },
+  "test": {
+    "accuracy": 0.24491502344608307,
+    "loss": 1.8217580318450928,
+    "macro_f1": 0.05620923265814781,
+    "top5": 0.8709946870803833
+  }
+}
