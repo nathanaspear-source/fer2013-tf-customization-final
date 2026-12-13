@@ -2,7 +2,6 @@ import argparse
 import json
 import time
 from pathlib import Path
-import tensorflow as tf
 from tensorflow import keras
 
 
@@ -37,7 +36,7 @@ def parse_args():
     )
 
     parser.add_argument(
-        '--fine_tune',
+        '--fine-tune',
         action='store_true'
     )
 
@@ -104,7 +103,7 @@ def get_run_name(args):
     return f'{args.model}_{args.loss}'
 
 def main():
-    """Runs training defined by CLI terminal input arguments"""
+    """Runs training defined by CLI terminal input arguments."""
     args = parse_args()
     run_name = get_run_name(args)
     set_seed(args.seed)

@@ -196,8 +196,7 @@ def main():
     cm = save_confusion_matrix(metrics['y_true'], metrics['y_pred'], run_name)
     report = classification_report(metrics['y_true'], metrics['y_pred'], labels=list(range(7)), target_names=CLASS_NAMES, output_dict=True, zero_division=0)
     params = model.count_params()
-    checkpoint_path = ROOT / 'checkpoints' / f'{run_name}.weights.h5'
-    size_mb = checkpoint_path.stat().st_size / 1e6
+    size_mb = params * 4 / 1e6
     latency_ms = measure_latency(model, test_ds)
 
     if not is_transfer:

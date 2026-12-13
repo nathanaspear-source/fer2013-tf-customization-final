@@ -3,10 +3,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
+# Getting Root file path to more easily get to other directories
 ROOT = Path(__file__).resolve().parent.parent
 
+# Model every other model will be compared against in ablation table
 REFERENCE_RUN = 'custom_swish_ce_residual_se'
 
+# Compares different model types (baseline, augmented, transfer frozen + fine tuned, and custom)
 MODEL_RUNS = [
     ('Baseline CNN', 'baseline_ce'),
     ('Augmented CNN', 'augmented_ce'),
@@ -15,23 +18,27 @@ MODEL_RUNS = [
     ('Custom (Swish, CE, ResidualConv + SE)', REFERENCE_RUN)
 ]
 
+# Compares all of the different activation functions
 ACTIVATION_RUNS = [
     ('ReLU', 'custom_relu_ce_residual_se'),
     ('Swish', REFERENCE_RUN),
     ('Hard-Swish', 'custom_hardswish_ce_residual_se')
 ]
 
+# Compares different loss functions
 LOSS_RUNS = [
     ('Cross-entropy', REFERENCE_RUN),
     ('Label smoothing (0.1)', 'custom_swish_ls_residual_se'),
     ('Focal (gamma 2)', 'custom_swish_focal_residual_se')
 ]
 
+# Compares plain vs custom layers with ResidualConv and SqeezeExcite2d
 LAYER_RUNS = [
     ('ResidualConv + SE', REFERENCE_RUN),
     ('Plain conv, no SE', 'custom_swish_ce_plain_no_se')
 ]
 
+# Labels for all custom model runs (only used if they are the best performing custom model)
 CUSTOM_LABELS = {
     'custom_relu_ce_residual_se': 'Custom (ReLU, CE, ResidualConv + SE)',
     'custom_hardswish_ce_residual_se': 'Custom (Hard-Swish, CE, ResidualConv + SE)',

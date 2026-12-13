@@ -79,7 +79,7 @@ def Transfer_Learning(fine_tune=False):
         input_shape=(224, 224, 3)
     )
 
-    # Freezing the top convolutional layer to retain its feature extraction abilities
+    # Freezing the base to retain its feature extraction abilities
     base.trainable = False
 
     if fine_tune:
