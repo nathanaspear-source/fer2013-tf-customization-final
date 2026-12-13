@@ -30,15 +30,16 @@ def test_model_predictions_are_valid():
     )
 
     predictions = model(x, training=False)
+    probabilities = tf.nn.softmax(predictions, axis=-1)
 
     assert tf.reduce_all(
         tf.math.is_finite(predictions)
     )
 
-    assert tf.reduce_all(predictions <= 0.0)
-    assert tf.reduce_all(predictions <= 1.0)
+    assert tf.reduce_all(probabilities >= 0.0)
+    assert tf.reduce_all(probabilities <= 1.0)
 
-    sums = tf.reduce_sum(predictions, axis=1)
+    sums = tf.reduce_sum(probabilities, axis=1)
 
     tf.debugging.assert_near(
         sums,
@@ -59,7 +60,8 @@ def test_model_loss_calculation():
 
     loss = tf.keras.losses.sparse_categorical_crossentropy(
         labels,
-        predictions
+        predictions,
+        from_logits=True
     )
 
     assert tf.reduce_all(tf.math.is_finite(loss))
@@ -79,21 +81,21 @@ def test_model_gradient_flow():
         predictions = model(x, training=True)
 
         loss = tf.reduce_mean(
-            tf.keras.losses.spare_categorical_crossentropy(
+            tf.keras.losses.sparse_categorical_crossentropy(
                 labels,
                 predictions
             )
         )
 
-        gradients = tape.gradient(
-            loss,
-            model.trainable_variables
+    gradients = tape.gradient(
+        loss,
+        model.trainable_variables
+    )
+
+    assert len(gradients) > 0
+    assert all(g is not None for g in gradients)
+
+    for gradient in gradients:
+        assert tf.reduce_all(
+            tf.math.is_finite(gradient)
         )
-
-        assert len(gradients) > 0
-        assert all(g is not None for g in gradients)
-
-        for gradient in gradients:
-            assert tf.reduce_all(
-                tf.math.is_finite(gradient)
-            )

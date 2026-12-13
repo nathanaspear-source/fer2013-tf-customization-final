@@ -1,16 +1,12 @@
-import random
-from pathlib import Path
-import numpy as np
-import pandas as pd
 import tensorflow as tf
 from tensorflow.keras import layers, models
 from tensorflow.keras.applications import EfficientNetB0
+from activations_and_losses import Swish, HardSwishLayer, ResidualConv, SqueezeExcite2d
 
 def BaselineCNN():
     """Builds baseline CNN model."""
-    inputs = layers.Input(shape=(48, 48))
-    x = layers.Reshape((48, 48, 1))(inputs)
-    x = layers.Conv2D(32, 3, activation='relu')(x)
+    inputs = layers.Input(shape=(48, 48, 1))
+    x = layers.Conv2D(32, 3, activation='relu')(inputs)
     x = layers.BatchNormalization()(x)
     x = layers.Conv2D(64, 3, activation='relu')(x)
     x = layers.BatchNormalization()(x)
@@ -53,20 +49,16 @@ def CustomNET(activation='swish', block='residual', squeeze_excite=True):
             x = SqueezeExcite2d(name=f'se_{name}')(x)
         return x
 
-    inputs = layers.Input(shape=(48, 48))
-    x = layers.Reshape((48, 48, 1))(inputs)
-    x = conv_stage(x, 32, '32')
+    inputs = layers.Input(shape=(48, 48, 1))
+    x = conv_stage(inputs, 32, '32')
     x = conv_stage(x, 64, '64')
-    x = layers.GlobalAveragePool2D()(x)
-    x = layers.Flatten()(x)
-    x = layers.Dense(7)(x)
-    x = selected_activation(activation)(x)
+    x = layers.GlobalAveragePooling2D()(x)
     logits = layers.Dense(7, dtype='float32', name='logits')(x)
     return models.Model(inputs, logits, name='CustomCNN')
 
 def Transfer_Learning():
-    # Using EfficientNet-B3 trained on the ImageNet dataset as the base for the model without its top
-    base = EfficientNetB3(
+    # Using EfficientNet-B0 trained on the ImageNet dataset as the base for the model without its top
+    base = EfficientNetB0(
         include_top=False,
         weights='imagenet',
         input_shape=(224, 224, 3)
@@ -77,11 +69,23 @@ def Transfer_Learning():
 
     # Building new classifier head for model
     inputs = layers.Input(shape=(224, 224, 3))
-    x = data_augmentation(inputs)
-    x = base(x, training=False)
+    x = base(inputs, training=False)
     x = layers.GlobalAveragePooling2D()(x)
     x = layers.Dropout(0.2)(x)
-    logits = layers.Dense(7, dtype='float32', name='logits')
+    logits = layers.Dense(7, dtype='float32', name='logits')(x)
 
     return models.Model(inputs, logits, name="Transfer_Learning")
+
+def build_model(name='custom', **kwargs):
+    """Returns the model matching the inputted name."""
+    if name == 'baseline':
+        return BaselineCNN()
+    
+    if name == 'custom':
+        return CustomNET(**kwargs)
+    
+    if name == 'transfer':
+        return Transfer_Learning() 
+    
+    raise ValueError(f'Unknown model name: {name}')
 

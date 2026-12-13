@@ -1,5 +1,4 @@
 import tensorflow as tf
-import numpy as np
 
 from data_loader import load_fer2013_csv
 
@@ -41,7 +40,7 @@ def test_image_values_are_finite(synthetic_fer_csv):
 
     assert tf.reduce_all(tf.math.is_finite(images))
 
-def test_label_range(syntehtic_fer_csv):
+def test_label_range(synthetic_fer_csv):
     dataset = load_fer2013_csv(
         synthetic_fer_csv,
         split='Training',
@@ -62,7 +61,7 @@ def test_dataset_split_filtering(synthetic_fer_csv):
 
     images, labels = next(iter(dataset))
 
-    assert images.shape[0]
+    assert images.shape[0] == 1
     assert labels.numpy()[0] == 1
 
 def test_grayscale_channel(synthetic_fer_csv):
