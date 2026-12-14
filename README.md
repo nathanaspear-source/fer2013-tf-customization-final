@@ -5,7 +5,7 @@
 ffffff
 
 ## Project Overview
-This is my submission of the DSCI 419 Final Project. In this project, I took on the hypothetical role of a ML Engineering building an on-device facial expression recognizer for assistive HCI and kiosk analytics. The seven facial expression emotions I recongized in this project are those defined in the FER-2013 dataset: angry, digust, fear, happy, sad, surprise, and neutral. To complete this task, I designed reusable modules to define convolutional neural network (CNN) models, some with custom activation and loss functions, train the models using a CLI terminal input, and honestly evaluate and compare their performance so the best model for the task can be chosen. I also wrote unit tests for this project so errors in the training, model architecture, gradient flow, and the custom layers, activations, and loss functions could be caught before deployment, or before doing a time consuming full training run. In the report.pdf file linked in this README, I explained and justified my design choices, albation tables, error analysis, and practical recommendations for the models I created.
+This is my submission of the DSCI 419 Final Project. In this project, I took on the hypothetical role of an ML Engineer building an on-device facial expression recognizer for assistive HCI and kiosk analytics. The seven facial expression emotions I recognized in this project are those defined in the FER-2013 dataset: angry, disgust, fear, happy, sad, surprise, and neutral. To complete this task, I designed reusable modules to define convolutional neural network (CNN) models, some with custom activation and loss functions, train the models using a CLI terminal input, and honestly evaluate and compare their performance so the best model for the task can be chosen. I also wrote unit tests for this project so errors in the training, model architecture, gradient flow, and the custom layers, activations, and loss functions could be caught before deployment, or before doing a time-consuming full training run. In the report.pdf file linked in this README, I explained and justified my design choices, ablation tables, error analysis, and practical recommendations for the models I created.
 
 ## Repository Structure
 ### SRC
@@ -21,7 +21,7 @@ This is my submission of the DSCI 419 Final Project. In this project, I took on 
     Hard Swish
 
 - Losses:
-    Label Smoothing Cross Entropy
+    Label Smoothing Cross-Entropy
     Focal Loss Multi-Class
 
 - Layers:
@@ -45,7 +45,7 @@ This is my submission of the DSCI 419 Final Project. In this project, I took on 
 - Evaluates a trained run for a model on the test set and saves its error samples, confusion matrix, metrics, size, and latency in milliseconds.
 
 #### summarize.py
-- Generates model comparison tables, albation tables, and training curve plot from saved model results.
+- Generates model comparison tables, ablation tables, and training curve plot from saved model results.
 
 #### data_loader.py
 - Loads FER-2013 CSV dataset as tf.data.Dataset.
@@ -96,29 +96,29 @@ The model checkpoints and logs are not committed to the GitHub repository becaus
 
 `tensorboard --logdir logs`
 
-The results folder stores the training results, evaluation results, and all tables and plots. The exports folder saves the exported best performing model. The checkpoints folder saved the best model weights. The logs folder saves the TensorBoard logs.
+The results folder stores the training results, evaluation results, and all tables and plots. The exports folder saves the exported best-performing model. The checkpoints folder saves the best model weights. The logs folder saves the TensorBoard logs.
 
-## Albation Tables
+## Ablation Tables
 ![Albation Tables](albation_tables.png)
 
 ## Report
 [View the Report](report.pdf)
 
 ## Evaluate and Recommend the Best Model
-When deciding which model to recommend, I primarily considered test macro-F1 score, latency (time the model takes to classify one image), and model size (in megabytes). Both transfer learning models were very large in size due to their architectural complexity, but only performed modestly compared to the other models. The custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers performed the best in terms of test macro-F1 score with a score of 0.545 compared to 0.510 with the best performing transfer learning model (fine-tuned). The best performing custom model also took up considerably less storage at only 0.43 megabytes compared to 16.23 megabytes of the fine-tuned transfer learning model, and had a slower per-image classification latency. Latency and storage may be particuarly important for kiosk devices, which may not have particularly powerful hardware to run the model. For these reasons, I would recommend using the custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers.
+When deciding which model to recommend, I primarily considered test macro-F1 score, latency (time the model takes to classify one image), and model size (in megabytes). Both transfer learning models were very large in size due to their architectural complexity, but only performed modestly compared to the other models. The custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers performed the best in terms of test macro-F1 score, with a score of 0.545 compared to 0.510 with the best-performing transfer learning model (fine-tuned). The best-performing custom model also took up considerably less storage at only 0.43 megabytes compared to 16.23 megabytes of the fine-tuned transfer learning model, and had a slower per-image classification latency. Latency and storage may be particularly important for kiosk devices, which may not have particularly powerful hardware to run the model. For these reasons, I would recommend using the custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers.
 
 ## AI Use Disclosure
-For this project, I was permitted to use GenAI for some parts of the project such as debugging, documentation, and unit test function drafting. The parts of this project I actually used AI to assit me were:
+For this project, I was permitted to use GenAI for some parts of the project such as debugging, documentation, and unit test function drafting. The parts of this project I actually used AI to assist me were:
 
 - Explaining the basics of unit tests and giving me suggestions on tests I may have missed.
     Note: This was the first project I have extensively used unit tests on, so a refresher on the basics helped me get up to speed on this coding practice.
 
 - Documentation, Comments, and Docstring Typos/Wording Issues
-    Note: All documentation including the README, the report, docstrings, and comments were originally drafted in their entirety by me. Only akward wording issues and typos were recommended to be fixed by Copilot, and I hand-made the changes to ensure the fixes were correct. Copilot never saw the report or README.
+    Note: All documentation, including the README, the report, docstrings, and comments, was originally drafted in its entirety by me. Only awkward wording issues and typos were recommended to be fixed by Copilot, and I hand-made the changes to ensure the fixes were correct. Copilot never saw the report or README.
 
-- Debugging help, particuarly with difficult to trace non-code breaking logical errors.
+- Debugging help, particularly with difficult-to-trace, non-code-breaking logical errors.
 
-All of the code for this project was human-reviewed by me and all bug fixes recommended by Copilot were implemented by hand and extensively tested to ensure they were correct.
+All of the code for this project was human-reviewed by me, and all bug fixes recommended by Copilot were implemented by hand and extensively tested to ensure they were correct.
 
 ## References
 Nicole. (2018). *FER2013*. Kaggle. https://www.kaggle.com/datasets/nicolejyt/facialexpressionrecognition
