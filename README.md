@@ -2,7 +2,9 @@
 ### By Nathan Spear
 
 ## Grading Commit Hash
-![Last Commit](https://shields.io)
+583eba49e314ec87f35e925f52bafa02c289415b
+
+Tag: `v1.0-submission`
 
 ## Project Overview
 This is my submission of the DSCI 419 Final Project. In this project, I took on the hypothetical role of an ML Engineer building an on-device facial expression recognizer for assistive HCI and kiosk analytics. The seven facial expression emotions I recognized in this project are those defined in the FER-2013 dataset: angry, disgust, fear, happy, sad, surprise, and neutral. To complete this task, I designed reusable modules to define convolutional neural network (CNN) models, some with custom activation and loss functions, train the models using a CLI terminal input, and honestly evaluate and compare their performance so the best model for the task can be chosen. I also wrote unit tests for this project so errors in the training, model architecture, gradient flow, and the custom layers, activations, and loss functions could be caught before deployment, or before doing a time-consuming full training run. In the report.pdf file linked in this README, I explained and justified my design choices, ablation tables, error analysis, and practical recommendations for the models I created.
