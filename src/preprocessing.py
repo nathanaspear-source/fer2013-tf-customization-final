@@ -136,6 +136,7 @@ def dataset_pipeline(
     ])
 
     def augment(image, label):
+        """Applies augmentation to image."""
         image = augmentation(image, training=True)
         return image, label
     
@@ -232,6 +233,7 @@ def transfer_dataset_pipeline(
     ])
 
     def augment(image, label):
+        """Applies augmentation to image."""
         image = augmentation(image, training=True)
         return image, label
     

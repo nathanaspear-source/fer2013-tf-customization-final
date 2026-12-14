@@ -1,7 +1,4 @@
-import random
-from pathlib import Path
 import numpy as np
-import pandas as pd
 import tensorflow as tf
 from tensorflow.keras import layers
 from tensorflow import keras
@@ -293,6 +290,7 @@ class LabelSmoothingCrossEntropy(keras.losses.Loss):
             name='label_smoothing_cross_entropy',
             **kwargs
     ):
+        """Defines label smoothing cross-entropy."""
         super().__init__(name=name, **kwargs)
         self.eps = float(eps)
 
@@ -361,6 +359,7 @@ class FocalLossMultiClass(keras.losses.Loss):
         reduction=keras.losses.Reduction.SUM_OVER_BATCH_SIZE,
         name='focal_loss_multiclass'
     ):
+        """Defines multi-class focal loss."""
         super().__init__(reduction=reduction, name=name)
         self.alpha = None if alpha is None else tf.convert_to_tensor(alpha)
         self.gamma = float(gamma)
@@ -394,7 +393,7 @@ class FocalLossMultiClass(keras.losses.Loss):
 
         ce = -log_pt
 
-        # Calculating predicted probability of true digit
+        # Calculating predicted probability of true class
         pt = tf.exp(log_pt)
         focal_factor = tf.pow(
             tf.maximum(1.0 - pt, 0.0),
@@ -444,13 +443,13 @@ class MacroF1Meter(tf.keras.metrics.Metric):
     def update_state(self, y_true, y_pred, sample_weight=None):
         """Adds one batch of images to the running tp, fp, fn."""
 
-        # Reads true digit
+        # Reads true class
         if y_true.shape.rank == y_pred.shape.rank:
             y_true = tf.argmax(y_true, axis=-1)
 
         y_true = tf.cast(y_true, tf.int32)
 
-        # Reads predicted digit
+        # Reads predicted class
         probs = tf.nn.softmax(
             tf.cast(y_pred, tf.float32),
             axis=-1

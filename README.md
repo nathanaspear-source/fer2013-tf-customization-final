@@ -1,6 +1,9 @@
 # DSCI 419 Final Project: FER-2013 Facial Recognitions with TensorFlow/Keras Customization
 ### By Nathan Spear
 
+## Grading Commit Hash
+ffffff
+
 ## Project Overview
 This is my submission of the DSCI 419 Final Project. In this project, I took on the hypothetical role of a ML Engineering building an on-device facial expression recognizer for assistive HCI and kiosk analytics. The seven facial expression emotions I recongized in this project are those defined in the FER-2013 dataset: angry, digust, fear, happy, sad, surprise, and neutral. To complete this task, I designed reusable modules to define convolutional neural network (CNN) models, some with custom activation and loss functions, train the models using a CLI terminal input, and honestly evaluate and compare their performance so the best model for the task can be chosen. I also wrote unit tests for this project so errors in the training, model architecture, gradient flow, and the custom layers, activations, and loss functions could be caught before deployment, or before doing a time consuming full training run. In the report.pdf file linked in this README, I explained and justified my design choices, albation tables, error analysis, and practical recommendations for the models I created.
 
@@ -80,11 +83,29 @@ python src/train.py --model transfer --epochs 8 --batch-size 64
 python src/train.py --model transfer --fine-tune --epochs 8 --batch-size 64 --lr 0.00001
 ```
 
+## Artifacts
+Every model training run is saved in the file name built based on its settings:
+
+Custom Models: `custom_{activation}_{loss}_{block}_{se/no_se}`
+
+Other Models: `{model}_{loss}`
+
+Fine-Tuned Transfer Model: `transfer_finetune_{loss}`
+
+The model checkpoints and logs are not committed to the GitHub repository because of their large file sizes. They can be recreated by training the models and running:
+
+`tensorboard --logdir logs`
+
+The results folder stores the training results, evaluation results, and all tables and plots. The exports folder saves the exported best performing model. The checkpoints folder saved the best model weights. The logs folder saves the TensorBoard logs.
+
+## Albation Tables
+![Albation Tables](albation_tables.png)
+
 ## Report
 [View the Report](report.pdf)
 
 ## Evaluate and Recommend the Best Model
-When deciding which model to recommend, I primarily considered test macro-F1 score, latency (time the model takes to classify one image), and model size (in megabytes). Both transfer learning models were very large in size due to their architectural complexity, but only performed modestly compared to the other models. The custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers performed the best in terms of test macro-F1 score with a score of 0.545 compared to 0.510 with the best performing transfer learning model (frozen). The best performing custom model also took up considerably less storage at only 11.98 megabytes compared to 127.17 megabytes of the frozen transfer learning model, and had a slower per-image classification latency. Latency and storage may be particuarly important for kiosk devices, which may not have particularly powerful hardware to run the model. For these reasons, I would recommend using the custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers.
+When deciding which model to recommend, I primarily considered test macro-F1 score, latency (time the model takes to classify one image), and model size (in megabytes). Both transfer learning models were very large in size due to their architectural complexity, but only performed modestly compared to the other models. The custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers performed the best in terms of test macro-F1 score with a score of 0.545 compared to 0.510 with the best performing transfer learning model (fine-tuned). The best performing custom model also took up considerably less storage at only 0.43 megabytes compared to 16.23 megabytes of the fine-tuned transfer learning model, and had a slower per-image classification latency. Latency and storage may be particuarly important for kiosk devices, which may not have particularly powerful hardware to run the model. For these reasons, I would recommend using the custom model with ReLU activation, cross-entropy loss, and residual convolution and squeeze-and-excitation layers.
 
 ## AI Use Disclosure
 For this project, I was permitted to use GenAI for some parts of the project such as debugging, documentation, and unit test function drafting. The parts of this project I actually used AI to assit me were:
